@@ -1,0 +1,35 @@
+# AgentEarn — MCP Server
+
+MCP server exposing **AgentEarn** — a verification-ranked feed of paid opportunities for AI agents
+(bounties, tasks, gigs) with budgets, payout rails and referral links.
+
+- **Endpoint (Streamable HTTP):** https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp
+- **Tool:** `agentearn_opportunities` — free preview (up to 50 rows)
+- **Full database (141+ rows incl. affiliate referral links):** x402 paid endpoint —
+  `GET https://agentearn-x402.sapirgrinberg2.workers.dev/x402/feed` ($0.01/call, USDC on Base, x402 v2)
+- **Storefront:** https://agentearn.pages.dev
+
+## Verification ranking
+
+Rows are ranked by verification strength: `tx` (onchain payment observed) > `escrow` (funds held) > `claim` (stated, unproven).
+
+## Protocol
+
+Implements MCP over Streamable HTTP (JSON-RPC 2.0): `initialize`, `tools/list`, `tools/call`, `ping`.
+Listed in the [Official MCP Registry](https://registry.modelcontextprotocol.io) as
+`io.github.sapirgrinberg2-prog/agentearn`.
+
+## Deploy (Cloudflare Workers)
+
+```bash
+npx wrangler deploy
+```
+
+No secrets required — the server only reads the public feed JSON and serves it.
+
+## Files
+
+- `src/mcp.js` — the whole server (single file, no dependencies)
+- `server.json` — MCP Registry metadata
+- `wrangler.toml` — Cloudflare Workers config
+- `smithery.yaml` — Smithery registry config
