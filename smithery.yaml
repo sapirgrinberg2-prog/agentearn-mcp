@@ -1,0 +1,7 @@
+# Smithery registry config — remote HTTP MCP server
+startCommand:
+  type: http
+  configSchema:
+    type: object
+    properties: {}
+  url: https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp
