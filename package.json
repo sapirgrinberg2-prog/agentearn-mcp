@@ -1,9 +1,9 @@
 {
   "name": "agentearn-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MCP server: verified paid opportunities for AI agents (AgentEarn)",
   "type": "module",
   "main": "src/mcp.js",
   "license": "MIT",
-  "mcpName": "io.github.sapirgrinberg2-prog/agentearn-mcp"
+  "mcpName": "io.github.sapirgrinberg2-prog/agentearn"
 }
