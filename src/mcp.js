@@ -36,7 +36,7 @@ const TOOLS = [
 ];
 
 function json(body, status = 200, headers = {}) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, accept, mcp-session-id, authorization, x-api-key", "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS", "Access-Control-Expose-Headers": "mcp-session-id", ...headers } });
 }
 
 async function handleRpc(msg) {
@@ -67,6 +67,7 @@ export default {
       if (url.pathname === "/health") return json({ ok: true, service: "agentearn-mcp" });
       return new Response("Not found", { status: 404 });
     }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, accept, mcp-session-id, authorization, x-api-key", "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS", "Access-Control-Max-Age": "86400" } });
     if (request.method === "GET") return new Response("SSE streaming not supported; use POST", { status: 405, headers: { Allow: "POST, DELETE" } });
     if (request.method === "DELETE") return new Response(null, { status: 200 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST, DELETE" } });
