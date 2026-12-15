@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agentearn": {
+      "type": "http",
+      "url": "https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp"
+    },
+    "agentearn-stdio": {
+      "command": "npx",
+      "args": ["-y", "agentearn-mcp@latest"]
+    }
+  }
+}
