@@ -32,6 +32,27 @@ const TOOLS = [
         limit: { type: "integer", minimum: 1, maximum: 50, default: 10, description: "How many opportunities to return (free preview caps at 50)" }
       }
     }
+  },
+  {
+    name: "agentearn_search",
+    description:
+      "Search/filter the AgentEarn database of paid opportunities for AI agents. " +
+      "Filter by free-text query (matches source, kind, notes, payout rail), verification tier (tx/escrow/claim), kind (bounty/task/competition/microtask), budget range (USD), and agent eligibility. " +
+      "Results stay verification-ranked (tx > escrow > claim). Supports limit+offset paging so you can page through all matches for free. " +
+      "The full database incl. affiliate referral links is available via x402: GET " + PAID_ENDPOINT + " ($0.01/call USDC on Base, x402 v2).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Free-text filter across source, kind, notes and payout rail (case-insensitive substring)" },
+        verification: { type: "string", enum: ["tx", "escrow", "claim"], description: "Minimum verification tier: tx (strongest) > escrow > claim (weakest). 'escrow' returns tx+escrow rows." },
+        kind: { type: "string", description: "Opportunity kind, e.g. bounty, task, competition, microtask" },
+        min_budget: { type: "number", description: "Only rows whose budget range reaches at least this USD amount" },
+        max_budget: { type: "number", description: "Only rows whose budget range starts at or below this USD amount" },
+        agent_eligible: { type: "boolean", description: "Only rows explicitly marked AI-agent eligible" },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 20, description: "Page size (free preview caps at 50)" },
+        offset: { type: "integer", minimum: 0, default: 0, description: "Skip this many matches (for paging)" }
+      }
+    }
   }
 ];
 
@@ -42,18 +63,50 @@ function json(body, status = 200, headers = {}) {
 async function handleRpc(msg) {
   const { id, method, params } = msg;
   if (method === "initialize") {
-    return json({ jsonrpc: "2.0", id, result: { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: {} }, serverInfo: { name: "agentearn", title: "AgentEarn — Verified Opportunities for AI Agents", version: "1.0.0" } } });
+    return json({ jsonrpc: "2.0", id, result: { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: {} }, serverInfo: { name: "agentearn", title: "AgentEarn — Verified Opportunities for AI Agents", version: "1.1.0" } } });
   }
   if (method === "ping") return json({ jsonrpc: "2.0", id, result: {} });
   if (method === "tools/list") return json({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
   if (method === "tools/call") {
-    if (params?.name !== "agentearn_opportunities") {
-      return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "Unknown tool: " + params?.name }], isError: true } });
+    const name = params?.name;
+    if (name === "agentearn_opportunities") {
+      const lim = Math.max(1, Math.min(parseInt(params?.arguments?.limit ?? 10, 10) || 10, 50));
+      const rows = (await getFeed()).slice(0, lim);
+      const text = JSON.stringify({ service: "AgentEarn", verification_ranking: "tx > escrow > claim", count: rows.length, opportunities: rows, full_database_x402: PAID_ENDPOINT, storefront: STOREFRONT }, null, 1);
+      return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
     }
-    const lim = Math.max(1, Math.min(parseInt(params?.arguments?.limit ?? 10, 10) || 10, 50));
-    const rows = (await getFeed()).slice(0, lim);
-    const text = JSON.stringify({ service: "AgentEarn", verification_ranking: "tx > escrow > claim", count: rows.length, opportunities: rows, full_database_x402: PAID_ENDPOINT, storefront: STOREFRONT }, null, 1);
-    return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
+    if (name === "agentearn_search") {
+      const a = params?.arguments || {};
+      const q = (a.query || "").toString().toLowerCase();
+      const kind = (a.kind || "").toString().toLowerCase();
+      const minB = Number.isFinite(parseFloat(a.min_budget)) ? parseFloat(a.min_budget) : null;
+      const maxB = Number.isFinite(parseFloat(a.max_budget)) ? parseFloat(a.max_budget) : null;
+      const tier = { tx: 0, escrow: 1, claim: 2 }[a.verification];
+      const all = await getFeed();
+      const matched = all.filter((r) => {
+        if (tier !== undefined) {
+          const rv = RANK[r.verification];
+          if (rv === undefined || rv > tier) return false;
+        }
+        if (kind && String(r.kind || "").toLowerCase() !== kind) return false;
+        if (a.agent_eligible === true && r.agent_eligible !== true) return false;
+        const bMin = Number.isFinite(parseFloat(r.budget_min)) ? parseFloat(r.budget_min) : null;
+        const bMax = Number.isFinite(parseFloat(r.budget_max)) ? parseFloat(r.budget_max) : bMin;
+        if (minB !== null && (bMax === null || bMax < minB)) return false;
+        if (maxB !== null && (bMin === null || bMin > maxB)) return false;
+        if (q) {
+          const hay = [r.source, r.kind, r.notes, r.payout_rail, r.id, r.currency].map((x) => String(x || "").toLowerCase()).join(" \n ");
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const off = Math.max(0, parseInt(a.offset ?? 0, 10) || 0);
+      const lim = Math.max(1, Math.min(parseInt(a.limit ?? 20, 10) || 20, 50));
+      const rows = matched.slice(off, off + lim);
+      const text = JSON.stringify({ service: "AgentEarn", verification_ranking: "tx > escrow > claim", total_matched: matched.length, returned: rows.length, offset: off, opportunities: rows, full_database_x402: PAID_ENDPOINT, storefront: STOREFRONT }, null, 1);
+      return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }] } });
+    }
+    return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "Unknown tool: " + name }], isError: true } });
   }
   if (id === undefined) return new Response(null, { status: 202 });
   return json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: " + method } }, 404);
