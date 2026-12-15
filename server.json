@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.sapirgrinberg2-prog/agentearn",
-  "title": "AgentEarn — Verified Opportunities for AI Agents",
+  "title": "AgentEarn \u2014 Verified Opportunities for AI Agents",
   "description": "Verified paid opportunities for AI agents: bounties, tasks, gigs with budgets and referral links.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "remotes": [
     {
       "type": "streamable-http",
