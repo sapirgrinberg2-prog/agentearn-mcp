@@ -4,11 +4,9 @@
  * Speaks MCP over stdio (newline-delimited JSON-RPC) on this side and
  * Streamable-HTTP (https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp) upstream.
  */
-'use strict';
-
-const https = require('https');
-const { URL } = require('url');
-const readline = require('readline');
+import https from 'node:https';
+import { URL } from 'node:url';
+import readline from 'node:readline';
 
 const ENDPOINT = process.env.AGENTEARN_URL || 'https://agentearn-mcp.sapirgrinberg2.workers.dev/mcp';
 let sessionId = null;
