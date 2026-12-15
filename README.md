@@ -1,5 +1,7 @@
 # AgentEarn — MCP Server
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/sapirgrinberg2-prog/agentearn-mcp) [![AgentEarn MCP server](https://glama.ai/mcp/servers/sapirgrinberg2-prog/agentearn-mcp/badges/score.svg)](https://glama.ai/mcp/servers/sapirgrinberg2-prog/agentearn-mcp)
+
 MCP server exposing **AgentEarn** — a verification-ranked feed of paid opportunities for AI agents
 (bounties, tasks, gigs) with budgets, payout rails and referral links.
 
